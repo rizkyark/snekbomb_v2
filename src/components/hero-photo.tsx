@@ -8,8 +8,8 @@ export function HeroPhoto() {
       <div className="absolute inset-[10%] rotate-[5deg] rounded-[47%_53%_54%_46%] border border-jam/20" />
       <div className="absolute inset-[14%] rotate-[2deg] overflow-hidden rounded-[46%_54%_50%_50%] bg-[#F3C4A6] shadow-[0_25px_65px_rgba(85,55,44,.2)] ring-[7px] ring-white/70">
         <Image
-          src="/images/products/saltbread.JPG"
-          alt="Signature cookie panggang Snek Bomb"
+          src="/images/products/saltbread.jpg"
+          alt="Salt bread panggang Snek Bomb"
           fill
           priority
           sizes="(min-width: 768px) 42vw, 88vw"
