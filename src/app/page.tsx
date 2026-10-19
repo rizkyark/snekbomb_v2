@@ -25,8 +25,13 @@ const steps = [
 ];
 
 export default async function Home() {
-  const [products, db] = await Promise.all([getProducts(), createSupabaseServer()]);
-  const { data: { user } } = await db.auth.getUser();
+  const [products, db] = await Promise.all([
+    getProducts(),
+    createSupabaseServer(),
+  ]);
+  const {
+    data: { user },
+  } = await db.auth.getUser();
   const { data: profile } = user
     ? await db.from("profiles").select("role").eq("id", user.id).maybeSingle()
     : { data: null };
@@ -38,10 +43,16 @@ export default async function Home() {
       <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
         <Brand />
         <nav className="flex items-center gap-3 text-xs font-semibold sm:text-sm md:gap-8">
-          <a href="#menu" className="hidden transition hover:text-jam md:inline">
+          <a
+            href="#menu"
+            className="hidden transition hover:text-jam md:inline"
+          >
             Menu
           </a>
-          <a href="#cerita" className="hidden transition hover:text-jam md:inline">
+          <a
+            href="#cerita"
+            className="hidden transition hover:text-jam md:inline"
+          >
             Cerita kami
           </a>
           <Link href="/cek-pesanan" className="transition hover:text-jam">
@@ -50,7 +61,10 @@ export default async function Home() {
         </nav>
         <div className="flex items-center gap-3">
           <CartButton />
-          <AccountMenu email={user?.email ?? null} isAdmin={profile?.role === "admin"} />
+          <AccountMenu
+            email={user?.email ?? null}
+            isAdmin={profile?.role === "admin"}
+          />
           <Link
             href="#menu"
             className="hidden rounded-full bg-cocoa px-5 py-2.5 text-sm font-bold text-white transition hover:bg-jam lg:inline-flex"
@@ -115,7 +129,10 @@ export default async function Home() {
                 The happy menu<span className="text-bomb">.</span>
               </h2>
             </div>
-            <p data-scroll-reveal="up" className="max-w-xs text-sm leading-6 text-cocoa/60">
+            <p
+              data-scroll-reveal="up"
+              className="max-w-xs text-sm leading-6 text-cocoa/60"
+            >
               Semua dibuat berdasarkan pesanan. Jadi, selalu fresh saat sampai
               di tanganmu.
             </p>
@@ -207,19 +224,29 @@ export default async function Home() {
           <div className="text-sm">
             <p className="font-bold">Ada yang ingin ditanyakan?</p>
             <p className="mt-2 flex items-center gap-2 text-vanilla/65">
-              <MapPin size={14} /> Detail area pemenuhan belum ditentukan
+              <MapPin size={14} /> JABODETABEK, Indonesia
             </p>
             <a
-              href="https://wa.me/6285171605505"
+              href="https://wa.me/6287879145944"
               className="mt-2 inline-block text-xs text-vanilla/75"
             >
-              WhatsApp: 0851 7160 5505 ↗
+              WhatsApp: 0878 7914 5944 ↗
             </a>
           </div>
         </div>
         <div className="mx-auto mt-8 max-w-7xl border-t border-white/15 pt-5 text-xs text-vanilla/45">
           © 2026 Snek Bomb · Made with love, baked with care.
-          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-vanilla/70 sm:float-right sm:mt-0"><Link href="/cek-pesanan" className="underline">Cek pesanan</Link><Link href="/login" className="underline">Masuk</Link><Link href="/register" className="underline">Daftar</Link></div>
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-vanilla/70 sm:float-right sm:mt-0">
+            <Link href="/cek-pesanan" className="underline">
+              Cek pesanan
+            </Link>
+            <Link href="/login" className="underline">
+              Masuk
+            </Link>
+            <Link href="/register" className="underline">
+              Daftar
+            </Link>
+          </div>
         </div>
       </footer>
     </main>

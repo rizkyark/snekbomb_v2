@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
@@ -8,7 +8,10 @@ export async function middleware(request: NextRequest) {
   if (!url || !key) return response;
   const supabase = createServerClient(url, key, { cookies: {
     getAll: () => request.cookies.getAll(),
-    setAll: (values) => values.forEach(({ name, value }) => { request.cookies.set(name, value); response.cookies.set(name, value); }),
+    setAll: (values: { name: string; value: string; options: CookieOptions }[]) => values.forEach(({ name, value, options }) => {
+      request.cookies.set(name, value);
+      response.cookies.set(name, value, options);
+    }),
   } });
   await supabase.auth.getUser();
   return response;

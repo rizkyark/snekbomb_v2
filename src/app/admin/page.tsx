@@ -4,12 +4,14 @@ import { cookies } from "next/headers";
 import { createSupabaseServer } from "@/lib/supabase-server";
 import { ADMIN_GATE_COOKIE, isValidAdminGate } from "@/lib/admin-pin";
 import { formatRupiah } from "@/lib/format";
+import { AdminSuccessNotice } from "@/components/admin-success-notice";
 import { reviewPayment, setRole, signOut, updateFulfillment, saveStoreSettings, saveProductionDay, removeProductionDay, setOperatingMode } from "./actions";
 
 export const dynamic = "force-dynamic";
 const amount = (value: unknown) => formatRupiah(Number(value ?? 0));
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{ success?: string }> }) {
+  const { success } = await searchParams;
   const db = await createSupabaseServer();
   const { data: { user } } = await db.auth.getUser();
   if (!user) redirect("/");
@@ -34,10 +36,23 @@ export default async function AdminPage() {
     (data ?? []).forEach((item: any) => { if (item.path && item.signedUrl) signed.set(item.path, item.signedUrl); });
   }
   const daily = (sales?.daily ?? []) as { date: string; revenue: number | string; orders: number | string }[];
-  const maxRevenue = Math.max(1, ...daily.map((d) => Number(d.revenue)));
+  const formatDay = (value: string) => {
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day)).toLocaleDateString("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
+  };
+  const weekly = Array.from({ length: Math.ceil(daily.length / 7) }, (_, index) => {
+    const days = daily.slice(index * 7, index * 7 + 7);
+    return {
+      label: days.length ? `${formatDay(days[0].date)}–${formatDay(days[days.length - 1].date)}` : "",
+      revenue: days.reduce((sum, day) => sum + Number(day.revenue), 0),
+      orders: days.reduce((sum, day) => sum + Number(day.orders), 0),
+    };
+  });
+  const maxRevenue = Math.max(1, ...weekly.map((week) => week.revenue));
 
   return <main className="min-h-screen bg-vanilla px-4 py-7 md:px-8">
     <header className="mx-auto flex max-w-6xl items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-jam">Snek Bomb</p><h1 className="display text-3xl font-bold">Dashboard admin</h1><p className="mt-1 text-sm text-cocoa/60">{user.email}</p></div><div className="flex items-center gap-2"><Link href="/" className="rounded-full bg-bomb px-4 py-2 text-sm font-bold text-cocoa transition hover:bg-bomb/80">Kembali ke toko</Link><form action={signOut}><button className="rounded-full border border-cocoa/15 bg-white px-4 py-2 text-sm font-bold">Keluar</button></form></div></header>
+    <AdminSuccessNotice message={success ?? null} />
 
     <section className="mx-auto mt-7 max-w-6xl rounded-2xl border border-cocoa/10 bg-white p-5 shadow-soft">
       <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-jam">Mode website</p><h2 className="mt-1 text-xl font-extrabold">{mode === "dev" ? "Development" : "Production"}</h2><p className="mt-1 max-w-xl text-sm leading-6 text-cocoa/60">Order baru akan masuk ke mode yang dipilih. Order lama tetap berada di mode saat order dibuat.</p></div>
@@ -52,10 +67,21 @@ export default async function AdminPage() {
         {[["Omzet lunas", amount(sales?.revenue_paid)], ["Order lunas", String(sales?.orders_paid ?? 0)], ["Menunggu pembayaran", String(sales?.orders_unpaid ?? 0)], ["Bukti perlu dicek", String(sales?.proofs_to_review ?? 0)]].map(([label, value]) => <article key={label} className="rounded-2xl bg-white p-5 shadow-soft"><p className="text-sm text-cocoa/60">{label}</p><p className="mt-2 text-2xl font-extrabold text-jam">{value}</p></article>)}
       </div>
       <div className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_.8fr]">
-        <article className="rounded-2xl bg-white p-5 shadow-soft"><h3 className="font-bold">Omzet lunas · 7 hari terakhir</h3><div className="mt-5 flex h-36 items-end gap-2">{daily.map((day) => <div key={day.date} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2"><span className="max-w-full truncate text-[10px] text-cocoa/50">{Number(day.revenue) ? amount(day.revenue) : "—"}</span><div title={`${day.date}: ${amount(day.revenue)}`} className="w-full max-w-10 rounded-t-lg bg-bomb" style={{ height: `${Math.max(5, Number(day.revenue) / maxRevenue * 100)}%` }}/><span className="text-[10px] text-cocoa/55">{day.date.slice(5)}</span></div>)}</div></article>
-        <article className="rounded-2xl bg-white p-5 shadow-soft"><h3 className="font-bold">Produk terjual · order lunas</h3>{sales?.top_products?.length ? <div className="mt-4 space-y-3">{sales.top_products.map((item: any, index: number) => <div key={`${item.product_name}-${item.variant_name}`} className="flex justify-between gap-3 border-b border-cocoa/10 pb-2 text-sm"><span><b>{index + 1}. {item.product_name}</b><span className="block text-xs text-cocoa/55">{item.variant_name} · {item.quantity} unit</span></span><b>{amount(item.revenue)}</b></div>)}</div> : <p className="mt-4 text-sm text-cocoa/55">Belum ada penjualan lunas di mode ini.</p>}</article>
+        <article className="rounded-2xl bg-white p-5 shadow-soft">
+          <h3 className="font-bold">Omzet lunas · 30 hari terakhir</h3>
+          <div className="mt-5 flex h-52 items-end gap-3">
+            {weekly.map((week, index) => (
+              <div key={index} title={`${week.label}: ${amount(week.revenue)} · ${week.orders} order`} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2">
+                <span className="max-w-full truncate text-center text-[10px] leading-3 text-cocoa/60">{week.revenue ? amount(week.revenue) : "—"}</span>
+                <div className="w-full max-w-16 rounded-t-lg bg-bomb transition-all" style={{ height: `${week.revenue ? Math.max(6, week.revenue / maxRevenue * 100) : 2}%` }} />
+                <span className="whitespace-nowrap text-[10px] text-cocoa/60">{week.label}</span>
+              </div>
+            ))}
+          </div>
+        </article>
+        <article className="rounded-2xl bg-white p-5 shadow-soft"><h3 className="font-bold">Produk terjual · order lunas 30 hari</h3>{sales?.top_products?.length ? <div className="mt-4 space-y-3">{sales.top_products.map((item: any, index: number) => <div key={`${item.product_name}-${item.variant_name}`} className="flex justify-between gap-3 border-b border-cocoa/10 pb-2 text-sm"><span><b>{index + 1}. {item.product_name}</b><span className="block text-xs text-cocoa/55">{item.variant_name} · {item.quantity} unit</span></span><b>{amount(item.revenue)}</b></div>)}</div> : <p className="mt-4 text-sm text-cocoa/55">Belum ada penjualan lunas di mode ini.</p>}</article>
       </div>
-      <p className="mt-3 text-xs text-cocoa/50">Total order mode ini: {sales?.orders_total ?? 0}</p>
+      <p className="mt-3 text-xs text-cocoa/50">Total order mode ini · 30 hari terakhir: {sales?.orders_total ?? 0}</p>
     </section>
 
     <section className="mx-auto mt-7 max-w-6xl rounded-2xl bg-white p-5 shadow-soft"><h2 className="text-lg font-bold">Kelola akses admin</h2><p className="mt-1 text-sm text-cocoa/60">Email harus sudah mendaftar terlebih dahulu. Pendaftaran baru tidak otomatis mendapat role admin.</p><form action={setRole} className="mt-4 flex flex-col gap-3 sm:flex-row"><input required type="email" name="email" placeholder="email@contoh.com" className="min-w-0 flex-1 rounded-xl border border-cocoa/15 px-4 py-3"/><select name="role" className="rounded-xl border border-cocoa/15 px-4 py-3"><option value="admin">Jadikan admin</option><option value="customer">Cabut akses admin</option></select><button className="rounded-full bg-jam px-5 py-3 font-bold text-white">Simpan role</button></form></section>
