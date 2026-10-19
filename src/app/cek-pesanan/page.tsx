@@ -1,0 +1,4 @@
+import Link from "next/link";
+import { Brand } from "@/components/brand";
+import { OrderLookupForm } from "@/components/order-lookup-form";
+export default function TrackOrderPage(){return <main className="min-h-screen px-5 py-7"><header className="mx-auto flex max-w-3xl items-center justify-between"><Brand/><Link href="/" className="text-sm font-bold text-jam">Kembali ke toko</Link></header><section className="mx-auto mt-10 max-w-xl rounded-[2rem] bg-white p-7 shadow-soft md:p-10"><p className="text-xs font-bold uppercase tracking-widest text-jam">Pelacakan pesanan</p><h1 className="display mt-2 text-3xl font-bold">Cek pesananmu</h1><p className="mt-3 text-sm leading-6 text-cocoa/65">Masukkan nomor order atau nomor WhatsApp yang dicantumkan saat checkout. Tidak perlu keduanya.</p><OrderLookupForm/></section></main>}

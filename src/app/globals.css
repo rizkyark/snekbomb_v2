@@ -1,0 +1,25 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #fff8e9; color: #55372c; font-family: 'DM Sans', Arial, sans-serif; }
+::selection { background: #f5b319; color: #55372c; }
+.display { font-family: 'Playfair Display', Georgia, serif; }
+.fade-up { animation: fade-up .65s ease both; }
+@keyframes fade-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  html.scroll-effects-ready [data-scroll-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    transition: opacity 620ms cubic-bezier(.2,.7,.2,1), transform 720ms cubic-bezier(.2,.7,.2,1);
+    will-change: opacity, transform;
+  }
+  html.scroll-effects-ready [data-scroll-reveal="left"] { transform: translate3d(-20px, 0, 0); }
+  html.scroll-effects-ready [data-scroll-reveal="scale"] { transform: translate3d(0, 14px, 0) scale(.97); }
+  html.scroll-effects-ready [data-scroll-reveal].is-revealed { opacity: 1; transform: translate3d(0, 0, 0) scale(1); will-change: auto; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; } }

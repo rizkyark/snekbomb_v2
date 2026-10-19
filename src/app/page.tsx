@@ -1,0 +1,227 @@
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowRight,
+  Clock3,
+  Heart,
+  MapPin,
+  Sparkles,
+} from "lucide-react";
+import { Brand } from "@/components/brand";
+import { getProducts } from "@/lib/catalog";
+import { ProductCatalog } from "@/components/product-catalog";
+import { CartButton } from "@/components/cart";
+import { HeroPhoto } from "@/components/hero-photo";
+import { StoryPhoto } from "@/components/story-photo";
+import { AccountMenu } from "@/components/account-menu";
+import { createSupabaseServer } from "@/lib/supabase-server";
+
+export const dynamic = "force-dynamic";
+
+const steps = [
+  "Pilih yang kamu suka",
+  "Pilih tanggal yang tersedia",
+  "Kami panggang khusus untukmu",
+];
+
+export default async function Home() {
+  const [products, db] = await Promise.all([getProducts(), createSupabaseServer()]);
+  const { data: { user } } = await db.auth.getUser();
+  const { data: profile } = user
+    ? await db.from("profiles").select("role").eq("id", user.id).maybeSingle()
+    : { data: null };
+  return (
+    <main className="min-h-screen overflow-hidden">
+      <div className="bg-jam px-4 py-2 text-center text-[11px] font-semibold tracking-wide text-vanilla">
+        Dibuat segar dalam batch kecil · Pre-order segera dibuka
+      </div>
+      <header className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 md:px-10">
+        <Brand />
+        <nav className="flex items-center gap-3 text-xs font-semibold sm:text-sm md:gap-8">
+          <a href="#menu" className="hidden transition hover:text-jam md:inline">
+            Menu
+          </a>
+          <a href="#cerita" className="hidden transition hover:text-jam md:inline">
+            Cerita kami
+          </a>
+          <Link href="/cek-pesanan" className="transition hover:text-jam">
+            Cek pesanan
+          </Link>
+        </nav>
+        <div className="flex items-center gap-3">
+          <CartButton />
+          <AccountMenu email={user?.email ?? null} isAdmin={profile?.role === "admin"} />
+          <Link
+            href="#menu"
+            className="hidden rounded-full bg-cocoa px-5 py-2.5 text-sm font-bold text-white transition hover:bg-jam lg:inline-flex"
+          >
+            Lihat menu <span aria-hidden>↗</span>
+          </Link>
+        </div>
+      </header>
+      <section className="relative mx-auto grid max-w-7xl items-center gap-8 px-5 pb-14 pt-6 md:grid-cols-[1fr_.95fr] md:px-10 md:pb-24 md:pt-12">
+        <div data-scroll-reveal="up" className="relative z-10">
+          <h1 className="display max-w-[620px] text-[clamp(3.35rem,8vw,6.7rem)] font-bold leading-[.99] tracking-[-.055em] text-cocoa">
+            A little bit of{" "}
+            <span className="relative inline-block text-jam">
+              happy
+              {/* <span className="absolute -bottom-1 left-0 h-[7px] w-full rounded-full bg-bomb/80" /> */}
+            </span>{" "}
+            in every bite.
+          </h1>
+          <p className="mt-6 max-w-md text-base leading-7 text-cocoa/70 md:text-lg">
+            Kue rumahan yang dibuat pelan-pelan, pakai bahan pilihan, dan
+            dikirim dengan banyak cinta.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Link
+              href="#menu"
+              className="inline-flex items-center gap-2 rounded-full bg-jam px-6 py-3.5 text-sm font-bold text-white shadow-lg shadow-jam/15 transition hover:-translate-y-0.5"
+            >
+              Pilih camilanmu <ArrowRight size={16} />
+            </Link>
+            <a
+              href="#cerita"
+              className="rounded-full px-5 py-3.5 text-sm font-bold text-cocoa"
+            >
+              Kenalan dulu <ArrowDown size={14} className="ml-1 inline" />
+            </a>
+          </div>
+          <div className="mt-10 flex items-center gap-3 text-xs font-semibold text-cocoa/60">
+            <span className="flex -space-x-2">
+              <i className="grid h-8 w-8 place-items-center rounded-full border-2 border-vanilla bg-peach not-italic">
+                🍓
+              </i>
+              <i className="grid h-8 w-8 place-items-center rounded-full border-2 border-vanilla bg-bomb not-italic">
+                🥐
+              </i>
+              <i className="grid h-8 w-8 place-items-center rounded-full border-2 border-vanilla bg-white not-italic">
+                💛
+              </i>
+            </span>
+            Dibuat segar, khusus untukmu
+          </div>
+        </div>
+        <HeroPhoto />
+      </section>
+      <section id="menu" className="bg-white/75 px-5 py-16 md:px-10 md:py-24">
+        <div className="mx-auto max-w-7xl">
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div data-scroll-reveal="left">
+              <p className="text-xs font-bold uppercase tracking-[.2em] text-jam">
+                Dari oven kecil kami
+              </p>
+              <h2 className="display mt-3 text-4xl font-bold tracking-tight md:text-5xl">
+                The happy menu<span className="text-bomb">.</span>
+              </h2>
+            </div>
+            <p data-scroll-reveal="up" className="max-w-xs text-sm leading-6 text-cocoa/60">
+              Semua dibuat berdasarkan pesanan. Jadi, selalu fresh saat sampai
+              di tanganmu.
+            </p>
+          </div>
+          {products.length ? (
+            <ProductCatalog products={products} />
+          ) : (
+            <div className="mt-9 rounded-3xl border border-dashed border-cocoa/20 bg-vanilla px-6 py-12 text-center">
+              <p className="display text-2xl font-bold">
+                Menu sedang disiapkan
+              </p>
+              <p className="mt-2 text-sm text-cocoa/60">
+                Katalog akan tampil setelah SQL setup diimpor ke proyek
+                Supabase.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
+      <section
+        id="cerita"
+        className="mx-auto grid max-w-7xl gap-10 px-5 py-16 md:grid-cols-2 md:items-center md:px-10 md:py-24"
+      >
+        <StoryPhoto />
+        <div data-scroll-reveal="up">
+          <p className="text-xs font-bold uppercase tracking-[.2em] text-jam">
+            Baked with love
+          </p>
+          <h2 className="display mt-3 text-4xl font-bold leading-tight md:text-5xl">
+            Dari dapur kecil,
+            <br />
+            untuk momen manismu.
+          </h2>
+          <p className="mt-5 max-w-lg leading-7 text-cocoa/70">
+            Snek Bomb percaya bahwa camilan sederhana bisa bikin hari terasa
+            lebih istimewa. Setiap pesanan kami siapkan dalam batch kecil,
+            dengan perhatian di setiap langkahnya.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-6 text-sm font-semibold">
+            <span className="flex items-center gap-2">
+              <Heart size={17} className="text-jam" /> Dibuat penuh cinta
+            </span>
+            <span className="flex items-center gap-2">
+              <Sparkles size={17} className="text-jam" /> Fresh from the oven
+            </span>
+          </div>
+        </div>
+      </section>
+      <section id="cara-pesan" className="bg-bomb px-5 py-14 md:px-10 md:py-16">
+        <div className="mx-auto max-w-7xl">
+          <div className="text-center">
+            <p className="text-xs font-bold uppercase tracking-[.2em] text-jam">
+              Gampang kok
+            </p>
+            <h2 className="display mt-2 text-4xl font-bold">
+              Tiga langkah menuju happy.
+            </h2>
+          </div>
+          <div className="mt-9 grid gap-4 md:grid-cols-3">
+            {steps.map((step, i) => (
+              <div
+                key={step}
+                data-scroll-reveal="up"
+                style={{ transitionDelay: `${i * 90}ms` }}
+                className="flex items-center gap-4 rounded-2xl bg-vanilla/75 p-5"
+              >
+                <span className="display grid h-12 w-12 shrink-0 place-items-center rounded-full bg-jam text-xl font-bold text-white">
+                  0{i + 1}
+                </span>
+                <p className="font-bold">{step}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-5 flex items-center justify-center gap-2 text-center text-xs text-cocoa/70">
+            <Clock3 size={14} /> Pre-order membutuhkan lead time minimal satu
+            minggu.
+          </p>
+        </div>
+      </section>
+      <footer className="bg-cocoa px-5 py-10 text-vanilla md:px-10">
+        <div className="mx-auto flex max-w-7xl flex-col justify-between gap-8 sm:flex-row">
+          <div>
+            <Brand />
+            <p className="mt-4 max-w-xs text-sm leading-6 text-vanilla/65">
+              Little treats, big happy. Kami siap jadi bagian dari momen
+              manismu.
+            </p>
+          </div>
+          <div className="text-sm">
+            <p className="font-bold">Ada yang ingin ditanyakan?</p>
+            <p className="mt-2 flex items-center gap-2 text-vanilla/65">
+              <MapPin size={14} /> Detail area pemenuhan belum ditentukan
+            </p>
+            <a
+              href="https://wa.me/6285171605505"
+              className="mt-2 inline-block text-xs text-vanilla/75"
+            >
+              WhatsApp: 0851 7160 5505 ↗
+            </a>
+          </div>
+        </div>
+        <div className="mx-auto mt-8 max-w-7xl border-t border-white/15 pt-5 text-xs text-vanilla/45">
+          © 2026 Snek Bomb · Made with love, baked with care.
+          <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-vanilla/70 sm:float-right sm:mt-0"><Link href="/cek-pesanan" className="underline">Cek pesanan</Link><Link href="/login" className="underline">Masuk</Link><Link href="/register" className="underline">Daftar</Link></div>
+        </div>
+      </footer>
+    </main>
+  );
+}

@@ -1,0 +1,3 @@
+import { AuthForm } from "@/components/auth-form";
+import { Brand } from "@/components/brand";
+export default function RegisterPage(){return <main className="min-h-screen px-5 py-8"><div className="mx-auto max-w-md"><Brand/><section className="mt-12 rounded-3xl bg-white p-7 shadow-soft"><p className="text-xs font-bold uppercase tracking-widest text-jam">Akun admin</p><h1 className="display mt-2 text-3xl font-bold">Daftar akun</h1><p className="mt-3 text-sm leading-6 text-cocoa/65">Pendaftaran membuat akun pelanggan. Hak admin hanya dapat diberikan oleh admin yang sudah ada.</p><AuthForm mode="register"/></section></div></main>}
