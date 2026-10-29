@@ -67,7 +67,7 @@ export function OrderLookupForm() {
         <p className="text-xs font-bold uppercase tracking-widest text-jam">{order.order_number}</p>
         <p className="mt-2 font-bold">Pembayaran: {paymentLabel[order.payment_status] ?? order.payment_status}</p>
         <p className="mt-1 text-sm">Status pesanan: {fulfillmentLabel[order.fulfillment_status] ?? order.fulfillment_status}</p>
-        <p className="mt-1 text-sm">Tanggal yang diminta: {order.preorder_date}</p>
+        <p className="mt-1 text-sm">Tanggal pengiriman: {order.preorder_date}</p>
         <p className="mt-1 text-sm">Total: {formatRupiah(order.subtotal_idr)}</p>
       </article>)}
       <p className="px-1 text-xs leading-5 text-cocoa/55">Untuk instruksi transfer atau upload bukti, gunakan tautan detail dari halaman setelah checkout. Ringkasan ini tidak menampilkan data pribadi atau bukti pembayaran.</p>
