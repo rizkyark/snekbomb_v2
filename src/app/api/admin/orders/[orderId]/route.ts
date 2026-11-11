@@ -33,7 +33,8 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
       p_items: parsed.data.items,
     }).single();
     if (error || !data) return NextResponse.json({ error: error?.message ?? "Pesanan gagal diperbarui." }, { status: 400 });
-    return NextResponse.json({ ok: true, orderNumber: data.order_number, total: Number(data.subtotal_idr) });
+    const updatedOrder = data as unknown as { order_number: string; subtotal_idr: number | string };
+    return NextResponse.json({ ok: true, orderNumber: updatedOrder.order_number, total: Number(updatedOrder.subtotal_idr) });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Pesanan gagal diperbarui." }, { status: 503 });
   }
