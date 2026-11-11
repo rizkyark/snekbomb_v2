@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { formatRupiah } from "@/lib/format";
+import Link from "next/link";
 
 type OrderSummary = {
   order_number: string;
@@ -9,6 +10,7 @@ type OrderSummary = {
   fulfillment_status: string;
   preorder_date: string;
   subtotal_idr: number;
+  uploadToken: string;
 };
 
 const paymentLabel: Record<string, string> = {
@@ -69,8 +71,9 @@ export function OrderLookupForm() {
         <p className="mt-1 text-sm">Status pesanan: {fulfillmentLabel[order.fulfillment_status] ?? order.fulfillment_status}</p>
         <p className="mt-1 text-sm">Tanggal pengiriman: {order.preorder_date}</p>
         <p className="mt-1 text-sm">Total: {formatRupiah(order.subtotal_idr)}</p>
+        {["unpaid", "rejected"].includes(order.payment_status) && <Link href={`/upload-bukti/${encodeURIComponent(order.order_number)}?token=${encodeURIComponent(order.uploadToken)}`} className="mt-4 inline-flex rounded-full bg-jam px-4 py-2.5 text-sm font-bold text-white">{order.payment_status === "rejected" ? "Unggah ulang bukti transfer" : "Upload bukti transfer"}</Link>}
       </article>)}
-      <p className="px-1 text-xs leading-5 text-cocoa/55">Untuk instruksi transfer atau upload bukti, gunakan tautan detail dari halaman setelah checkout. Ringkasan ini tidak menampilkan data pribadi atau bukti pembayaran.</p>
+      <p className="px-1 text-xs leading-5 text-cocoa/55">Tautan upload yang dibuat dari pencarian ini berlaku selama 15 menit.</p>
     </section>}
   </>;
 }

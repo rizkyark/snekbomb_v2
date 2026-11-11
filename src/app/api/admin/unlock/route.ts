@@ -22,6 +22,7 @@ export async function POST(request: NextRequest) {
   if (submittedPin.length !== expectedPin.length || !timingSafeEqual(submittedPin, expectedPin)) return NextResponse.json({ error: "PIN yang dimasukkan salah." }, { status: 401 });
   const expiresAt = Math.floor(Date.now() / 1000) + 2 * 60 * 60;
   const response = NextResponse.json({ ok: true });
-  response.cookies.set(ADMIN_GATE_COOKIE, createAdminGateValue(user.id, expiresAt), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/admin", maxAge: 2 * 60 * 60 });
+  // The same PIN gate protects both /admin pages and /api/admin endpoints.
+  response.cookies.set(ADMIN_GATE_COOKIE, createAdminGateValue(user.id, expiresAt), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 2 * 60 * 60 });
   return response;
 }

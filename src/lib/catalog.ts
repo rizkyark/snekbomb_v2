@@ -7,6 +7,7 @@ export type ProductVariant = {
   price_idr: number;
   unit_label: string;
   sort_order: number;
+  image_path?: string | null;
 };
 
 export type Product = {
@@ -28,7 +29,7 @@ export async function getProducts(): Promise<Product[]> {
   if (!supabase) return [];
   const { data, error } = await supabase
     .from("products")
-    .select("id,slug,name,description,category:categories(name),variants:product_variants(id,name,price_idr,unit_label,sort_order)")
+    .select("id,slug,name,description,category:categories(name),variants:product_variants(id,name,price_idr,unit_label,sort_order,image_path)")
     .eq("active", true)
     .eq("variants.active", true)
     .order("sort_order", { foreignTable: "product_variants", ascending: true })

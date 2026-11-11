@@ -8,8 +8,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
   try {
     const db = createSupabaseAdmin(); const { orderNumber } = await params;
     const hash = createHash("sha256").update(token).digest("hex");
-    const { data: order } = await db.from("orders").select("id,order_number,customer_name,whatsapp,fulfillment,delivery_address,order_notes,preorder_date,subtotal_idr,payment_status,fulfillment_status,payment_deadline,created_at").eq("order_number", orderNumber).eq("access_token_hash", hash).maybeSingle();
-    if (!order) return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
+    const { data: order } = await db.from("orders").select("id,order_number,customer_name,whatsapp,fulfillment,delivery_address,order_notes,preorder_date,subtotal_idr,payment_status,fulfillment_status,payment_deadline,created_at,access_token_hash,share_access_token_hash").eq("order_number", orderNumber).maybeSingle();
+    if (!order || (order.access_token_hash !== hash && order.share_access_token_hash !== hash)) return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
+    delete (order as any).access_token_hash;
+    delete (order as any).share_access_token_hash;
     const [{ data: items }, { data: proof }, { data: settings }] = await Promise.all([
       db.from("order_items").select("product_name,variant_name,quantity,unit_price_idr,line_total_idr").eq("order_id", order.id),
       db.from("payment_proofs").select("submitted_at").eq("order_id", order.id).order("submitted_at", { ascending: false }).limit(1).maybeSingle(),

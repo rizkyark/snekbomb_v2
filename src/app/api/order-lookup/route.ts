@@ -3,6 +3,7 @@ import { createSupabaseAdmin } from "@/lib/supabase-server";
 import { rateLimit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/phone";
 import { z } from "zod";
+import { createOrderLookupGrant } from "@/lib/order-lookup-grant";
 
 const lookupSchema = z.object({ identifier: z.string().trim().min(1).max(64) });
 
@@ -22,8 +23,9 @@ export async function POST(req: NextRequest) {
       const { data, error } = await db.from("orders").select(columns).eq("order_number", identifier.toUpperCase()).limit(1);
       if (error) return NextResponse.json({ error: "Pesanan belum dapat dicari." }, { status: 503 });
       if (!data?.length) return NextResponse.json({ error: "Pesanan tidak ditemukan. Periksa nomor yang dimasukkan." }, { status: 404 });
-      const { whatsapp: _phone, ...order } = data[0];
-      return NextResponse.json({ orders: [order] });
+      const order = data[0];
+      const { whatsapp: _phone, ...summary } = order;
+      return NextResponse.json({ orders: [{ ...summary, uploadToken: createOrderLookupGrant(order.id, order.whatsapp) }] });
     }
 
     // New orders are stored as 62xxxxxxxxxx. Match common legacy variants too,
@@ -43,6 +45,9 @@ export async function POST(req: NextRequest) {
       matches = (fallback.data ?? []).filter((order) => normalizePhone(order.whatsapp) === normalized).slice(0, 10);
     }
     if (!matches.length) return NextResponse.json({ error: "Pesanan tidak ditemukan. Periksa nomor yang dimasukkan." }, { status: 404 });
-    return NextResponse.json({ orders: matches.map(({ whatsapp: _phone, ...order }) => order) });
+    return NextResponse.json({ orders: matches.map((order) => {
+      const { whatsapp: _phone, ...summary } = order;
+      return { ...summary, uploadToken: createOrderLookupGrant(order.id, order.whatsapp) };
+    }) });
   } catch { return NextResponse.json({ error: "Layanan cek pesanan sementara tidak tersedia." }, { status: 503 }); }
 }

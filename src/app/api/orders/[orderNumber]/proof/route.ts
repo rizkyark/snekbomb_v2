@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHash, randomUUID } from "node:crypto";
 import { createSupabaseAdmin } from "@/lib/supabase-server";
 import { rateLimit } from "@/lib/rate-limit";
+import { verifyOrderLookupGrant } from "@/lib/order-lookup-grant";
 const maxBytes = 5 * 1024 * 1024;
 const formats: Record<string, { ext: string; signature: (b: Buffer) => boolean }> = {
   "image/jpeg": { ext: "jpg", signature: b => b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
@@ -19,12 +20,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ ord
   try {
     const db = createSupabaseAdmin(); const { orderNumber } = await params;
     const hash = createHash("sha256").update(token).digest("hex");
-    const { data: order } = await db.from("orders").select("id,payment_status,payment_deadline").eq("order_number", orderNumber).eq("access_token_hash", hash).maybeSingle();
-    if (!order || !["unpaid","rejected"].includes(order.payment_status) || new Date(order.payment_deadline) <= new Date()) return NextResponse.json({ error: "Pesanan tidak menerima bukti pembayaran lagi." }, { status: 400 });
+    const { data: order } = await db.from("orders").select("id,whatsapp,access_token_hash,share_access_token_hash,payment_status,payment_deadline").eq("order_number", orderNumber).maybeSingle();
+    const directToken = order?.access_token_hash === hash || order?.share_access_token_hash === hash;
+    const lookupGrant = Boolean(order && verifyOrderLookupGrant(token, order.id, order.whatsapp));
+    if (!order || (!directToken && !lookupGrant) || !["unpaid","rejected"].includes(order.payment_status) || new Date(order.payment_deadline) <= new Date()) return NextResponse.json({ error: "Pesanan tidak menerima bukti pembayaran lagi." }, { status: 400 });
     const path = `${order.id}/${randomUUID()}.${format.ext}`;
     const { error: uploadError } = await db.storage.from("payment-proofs").upload(path, bytes, { contentType: file.type, upsert: false });
     if (uploadError) return NextResponse.json({ error: "Bukti transfer gagal diunggah." }, { status: 502 });
-    const { error } = await db.rpc("record_payment_proof", { p_order_id: order.id, p_token_hash: hash, p_storage_path: path });
+    const recordTokenHash = directToken ? hash : order.access_token_hash;
+    const { error } = await db.rpc("record_payment_proof", { p_order_id: order.id, p_token_hash: recordTokenHash, p_storage_path: path });
     if (error) { await db.storage.from("payment-proofs").remove([path]); return NextResponse.json({ error: error.message }, { status: 400 }); }
     return NextResponse.json({ ok: true });
   } catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : "Unggahan gagal." }, { status: 503 }); }

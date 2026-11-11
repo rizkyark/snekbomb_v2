@@ -5,12 +5,17 @@ import { createSupabaseAdmin } from "@/lib/supabase-server";
 import { rateLimit } from "@/lib/rate-limit";
 import { notifyAdminOfOrder } from "@/lib/order-email";
 import { normalizePhone } from "@/lib/phone";
+import { isAllowedPreorderDate, getPreorderSchedule } from "@/lib/preorder-schedule";
 const schema = z.object({ customer_name: z.string().trim().min(2).max(100), whatsapp: z.string().regex(/^\+?[0-9\s()-]{8,20}$/), fulfillment: z.enum(["pickup", "delivery"]).nullable().optional(), delivery_address: z.string().max(500).optional(), order_notes: z.string().max(1000).optional(), preorder_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), items: z.array(z.object({ variant_id: z.string().uuid(), quantity: z.number().int().min(1).max(50) })).min(1).max(20) });
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
   if (!rateLimit(`order:${ip}`, 5, 60_000)) return NextResponse.json({ error: "Terlalu banyak percobaan. Coba lagi sebentar." }, { status: 429 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Data pesanan belum lengkap atau tidak valid." }, { status: 400 });
+  if (!isAllowedPreorderDate(parsed.data.preorder_date)) {
+    const schedule = getPreorderSchedule();
+    return NextResponse.json({ error: `Tanggal pengiriman harus Minggu atau Senin setelah produksi Sabtu (${schedule.productionLabel}). Muat ulang checkout untuk melihat pilihan terbaru.` }, { status: 400 });
+  }
   try {
     const db = createSupabaseAdmin();
     const token = randomBytes(32).toString("hex");

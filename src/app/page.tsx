@@ -235,8 +235,8 @@ export default async function Home() {
             ))}
           </div>
           <p className="mt-5 flex items-center justify-center gap-2 text-center text-xs text-cocoa/70">
-            <Clock3 size={14} /> Pre-order membutuhkan lead time minimal satu
-            minggu.
+            <Clock3 size={14} /> Produksi setiap Sabtu; pengiriman tersedia
+            Minggu atau Senin. Pesanan Sabtu–Senin masuk batch berikutnya.
           </p>
         </div>
       </section>

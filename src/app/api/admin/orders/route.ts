@@ -1,0 +1,57 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createHash, randomBytes } from "node:crypto";
+import { z } from "zod";
+import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase-server";
+import { ADMIN_GATE_COOKIE, isValidAdminGate } from "@/lib/admin-pin";
+import { rateLimit } from "@/lib/rate-limit";
+import { normalizePhone } from "@/lib/phone";
+import { createOrderShareToken, createOrderWhatsAppUrl, orderShareUrl, orderShareTokenHash } from "@/lib/admin-order-share";
+
+const schema = z.object({
+  request_id: z.string().uuid(),
+  customer_name: z.string().trim().min(2).max(100),
+  whatsapp: z.string().regex(/^\+?[0-9\s()-]{8,20}$/),
+  preorder_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  order_notes: z.string().max(1000).optional(),
+  items: z.array(z.object({ variant_id: z.string().uuid(), quantity: z.number().int().min(1).max(50) })).min(1).max(20),
+});
+
+export async function POST(req: NextRequest) {
+  const session = await createSupabaseServer();
+  const { data: { user } } = await session.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Silakan login sebagai admin." }, { status: 401 });
+  const { data: profile } = await session.from("profiles").select("role").eq("id", user.id).single();
+  if (profile?.role !== "admin") return NextResponse.json({ error: "Akses admin diperlukan." }, { status: 403 });
+  if (!isValidAdminGate(req.cookies.get(ADMIN_GATE_COOKIE)?.value, user.id)) return NextResponse.json({ error: "Masukkan PIN admin terlebih dahulu." }, { status: 403 });
+  if (!rateLimit(`admin-create-order:${user.id}`, 20, 60_000)) return NextResponse.json({ error: "Terlalu banyak percobaan. Coba lagi sebentar." }, { status: 429 });
+  const parsed = schema.safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Data pesanan belum lengkap atau tidak valid." }, { status: 400 });
+
+  try {
+    const db = createSupabaseAdmin();
+    const { data: existing } = await db.from("orders").select("order_number").eq("admin_request_id", parsed.data.request_id).maybeSingle();
+    const token = createOrderShareToken({ id: "", admin_request_id: parsed.data.request_id });
+    const orderNumber = existing?.order_number ?? `SB-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomBytes(3).toString("hex").toUpperCase()}`;
+    const { data: order, error } = await db.rpc("create_admin_order", {
+      p_request_id: parsed.data.request_id,
+      p_order_number: orderNumber,
+      p_access_token_hash: orderShareTokenHash(token),
+      p_customer_name: parsed.data.customer_name,
+      p_whatsapp: normalizePhone(parsed.data.whatsapp),
+      p_preorder_date: parsed.data.preorder_date,
+      p_order_notes: parsed.data.order_notes ?? "",
+      p_items: parsed.data.items,
+    }).single();
+    if (error || !order) return NextResponse.json({ error: error?.message ?? "Pesanan belum dapat dibuat." }, { status: 400 });
+
+    const [{ data: items }, { data: settings }] = await Promise.all([
+      db.from("order_items").select("product_name,variant_name,quantity,line_total_idr").eq("order_id", order.id),
+      db.from("store_settings").select("bank_name,bank_account_name,bank_account_number").eq("id", true).single(),
+    ]);
+    const orderUrl = orderShareUrl(order, token, req.nextUrl.origin);
+    const whatsappUrl = createOrderWhatsAppUrl(order, items ?? [], settings ?? {}, orderUrl);
+    return NextResponse.json({ orderNumber: order.order_number, orderUrl, whatsappUrl, total: Number(order.subtotal_idr) }, { status: 201 });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Pesanan belum dapat diproses." }, { status: 503 });
+  }
+}

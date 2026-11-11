@@ -7,7 +7,7 @@ export function createAdminGateValue(userId: string, expiresAt: number) {
   const secret = gateSecret();
   if (!secret) throw new Error("Secret sesi admin belum diatur.");
   const payload = `${userId}:${expiresAt}`;
-  const signature = createHmac("sha256", secret).update(payload).digest("base64url");
+  const signature = createHmac("sha256", secret).update(`v2:${payload}`).digest("base64url");
   return `${payload}.${signature}`;
 }
 
@@ -23,7 +23,9 @@ export function isValidAdminGate(value: string | undefined, userId: string) {
   if (!Number.isInteger(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return false;
   const secret = gateSecret();
   if (!secret) return false;
-  const expected = createHmac("sha256", secret).update(payload).digest();
+  // Version the signature so old /admin-only cookies are rejected after moving the
+  // PIN gate to a root-scoped cookie that can reach /api/admin routes too.
+  const expected = createHmac("sha256", secret).update(`v2:${payload}`).digest();
   let provided: Buffer;
   try { provided = Buffer.from(signature, "base64url"); } catch { return false; }
   return provided.length === expected.length && timingSafeEqual(provided, expected);
