@@ -18,13 +18,13 @@ export async function POST(req: NextRequest) {
   if (!byOrderNumber && (normalized.length < 8 || normalized.length > 20)) return NextResponse.json({ error: "Nomor order atau telepon tidak valid." }, { status: 400 });
   try {
     const db = createSupabaseAdmin();
-    const columns = "order_number,payment_status,fulfillment_status,preorder_date,subtotal_idr,whatsapp";
+    const columns = "id,order_number,payment_status,fulfillment_status,preorder_date,subtotal_idr,whatsapp";
     if (byOrderNumber) {
       const { data, error } = await db.from("orders").select(columns).eq("order_number", identifier.toUpperCase()).limit(1);
       if (error) return NextResponse.json({ error: "Pesanan belum dapat dicari." }, { status: 503 });
       if (!data?.length) return NextResponse.json({ error: "Pesanan tidak ditemukan. Periksa nomor yang dimasukkan." }, { status: 404 });
       const order = data[0];
-      const { whatsapp: _phone, ...summary } = order;
+      const { id: _id, whatsapp: _phone, ...summary } = order;
       return NextResponse.json({ orders: [{ ...summary, uploadToken: createOrderLookupGrant(order.id, order.whatsapp) }] });
     }
 
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
     }
     if (!matches.length) return NextResponse.json({ error: "Pesanan tidak ditemukan. Periksa nomor yang dimasukkan." }, { status: 404 });
     return NextResponse.json({ orders: matches.map((order) => {
-      const { whatsapp: _phone, ...summary } = order;
+      const { id: _id, whatsapp: _phone, ...summary } = order;
       return { ...summary, uploadToken: createOrderLookupGrant(order.id, order.whatsapp) };
     }) });
   } catch { return NextResponse.json({ error: "Layanan cek pesanan sementara tidak tersedia." }, { status: 503 }); }

@@ -5,7 +5,7 @@ import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase-server
 import { ADMIN_GATE_COOKIE, isValidAdminGate } from "@/lib/admin-pin";
 import { rateLimit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/phone";
-import { createOrderShareToken, createOrderWhatsAppUrl, orderShareUrl, orderShareTokenHash } from "@/lib/admin-order-share";
+import { createOrderShareToken, createOrderWhatsAppUrl, orderShareUrl, orderShareTokenHash, type ShareOrder, type ShareOrderItem, type ShareSettings } from "@/lib/admin-order-share";
 
 const schema = z.object({
   request_id: z.string().uuid(),
@@ -43,14 +43,17 @@ export async function POST(req: NextRequest) {
       p_items: parsed.data.items,
     }).single();
     if (error || !order) return NextResponse.json({ error: error?.message ?? "Pesanan belum dapat dibuat." }, { status: 400 });
+    const createdOrder = order as unknown as ShareOrder;
 
     const [{ data: items }, { data: settings }] = await Promise.all([
-      db.from("order_items").select("product_name,variant_name,quantity,line_total_idr").eq("order_id", order.id),
+      db.from("order_items").select("product_name,variant_name,quantity,line_total_idr").eq("order_id", createdOrder.id),
       db.from("store_settings").select("bank_name,bank_account_name,bank_account_number").eq("id", true).single(),
     ]);
-    const orderUrl = orderShareUrl(order, token, req.nextUrl.origin);
-    const whatsappUrl = createOrderWhatsAppUrl(order, items ?? [], settings ?? {}, orderUrl);
-    return NextResponse.json({ orderNumber: order.order_number, orderUrl, whatsappUrl, total: Number(order.subtotal_idr) }, { status: 201 });
+    const orderItems = (items ?? []) as unknown as ShareOrderItem[];
+    const bankDetails = (settings ?? {}) as unknown as ShareSettings;
+    const orderUrl = orderShareUrl(createdOrder, token, req.nextUrl.origin);
+    const whatsappUrl = createOrderWhatsAppUrl(createdOrder, orderItems, bankDetails, orderUrl);
+    return NextResponse.json({ orderNumber: createdOrder.order_number, orderUrl, whatsappUrl, total: Number(createdOrder.subtotal_idr) }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Pesanan belum dapat diproses." }, { status: 503 });
   }
