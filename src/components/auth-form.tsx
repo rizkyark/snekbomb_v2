@@ -9,7 +9,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const submit=async(e:React.FormEvent)=>{ e.preventDefault(); setBusy(true); setMessage("");
     const url=process.env.NEXT_PUBLIC_SUPABASE_URL; const key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY??process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if(!url||!key){setMessage("Supabase belum dikonfigurasi.");setBusy(false);return;}
-    const supabase=createBrowserClient(url,key); const result=mode==="login"?await supabase.auth.signInWithPassword({email,password}):await supabase.auth.signUp({email,password});
+    const supabase=createBrowserClient(url,key,{cookieOptions:{maxAge:365*24*60*60,sameSite:"lax",secure:window.location.protocol==="https:"},auth:{persistSession:true,autoRefreshToken:true}}); const result=mode==="login"?await supabase.auth.signInWithPassword({email,password}):await supabase.auth.signUp({email,password});
     if(result.error) setMessage(result.error.message); else if(mode==="register"&&!result.data.session) setMessage("Pendaftaran berhasil. Periksa email untuk konfirmasi, lalu masuk."); else {router.push("/");router.refresh();}
     setBusy(false);
   };

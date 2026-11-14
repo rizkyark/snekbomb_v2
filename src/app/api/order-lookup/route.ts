@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   if (!byOrderNumber && (normalized.length < 8 || normalized.length > 20)) return NextResponse.json({ error: "Nomor order atau telepon tidak valid." }, { status: 400 });
   try {
     const db = createSupabaseAdmin();
-    const columns = "id,order_number,payment_status,fulfillment_status,preorder_date,subtotal_idr,whatsapp";
+    const columns = "id,order_number,payment_status,fulfillment_status,preorder_date,subtotal_idr,shipping_fee_idr,additional_fee_idr,whatsapp";
     if (byOrderNumber) {
       const { data, error } = await db.from("orders").select(columns).eq("order_number", identifier.toUpperCase()).limit(1);
       if (error) return NextResponse.json({ error: "Pesanan belum dapat dicari." }, { status: 503 });

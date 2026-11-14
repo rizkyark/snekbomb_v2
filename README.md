@@ -15,21 +15,24 @@ Pre-order bakery storefront menggunakan Next.js App Router, TypeScript, Tailwind
 - `/admin/produksi` menyimpan daftar menu dan jumlah untuk setiap batch Sabtu, menyediakan checklist selesai, dan menyusun pesan WhatsApp berisi item yang belum selesai.
 - Admin dapat membuat order untuk customer dari dashboard. Harga diambil ulang oleh database, dan tautan privat di pesan WhatsApp memungkinkan customer mengunggah bukti tanpa akun. Tautan itu bertindak sebagai akses order, jadi bagikan hanya kepada customer terkait.
 - Dashboard admin memiliki pengelolaan order bergaya CRM: pencarian nama/nomor/order, filter status pembayaran, tindak lanjut WhatsApp, pemeriksaan bukti, dan edit pesanan khusus sebelum bukti dikirim.
-- Email order baru dikirim ke admin jika API email dikonfigurasi.
+- Email order baru dikirim ke semua alamat `ADMIN_NOTIFICATION_EMAIL` jika Resend dikonfigurasi.
+- Website dapat dipasang sebagai PWA. Admin dapat mengaktifkan push notification per perangkat dari dashboard setelah migration push dijalankan.
 
 ## Setup lokal
 
 1. Isi `.env.local` dengan URL/publishable key Supabase dan `SUPABASE_SERVICE_ROLE_KEY` (atau `SUPABASE_SECRET_KEY`). Tambahkan `ADMIN_PIN` untuk gerbang dashboard. `ADMIN_GATE_SECRET` opsional; jika tidak diisi, kunci server Supabase dipakai untuk menandatangani cookie akses admin. Semua secret hanya untuk server, tanpa prefix `NEXT_PUBLIC_`.
-2. Di Supabase SQL Editor jalankan migration sesuai urutan: `202610180001_initial_schema.sql` jika belum pernah, lalu `202610180002_auth_and_payment_proofs.sql`, `202610180003_open_guest_checkout.sql`, `202610190001_operating_modes_and_sales.sql`, `202610190002_admin_sales_last_30_days.sql`, `202610290001_admin_created_orders.sql`, `202611100001_admin_crm_orders.sql`, `202611110001_salt_bread_catalog.sql`, dan `202611110002_weekly_bake_tasks.sql`.
-3. Buat/konfirmasi akun `rizkyark99@gmail.com` di Supabase Auth. Migration auth memberi akun ini role admin.
-4. Jalankan `npm install`, lalu `npm run dev` dan buka `http://localhost:3000`.
+2. Untuk email Resend, isi `RESEND_API_KEY`, `EMAIL_FROM`, dan `ADMIN_NOTIFICATION_EMAIL`. Masukkan empat alamat admin dipisahkan koma atau titik koma. `onboarding@resend.dev` cocok untuk uji kirim; pengirim produksi harus memakai domain yang sudah diverifikasi di Resend.
+3. Untuk push notification, jalankan `npx web-push generate-vapid-keys`, isi `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` (pakai `mailto:alamat-email-asli`, bukan alamat contoh). Public/private key harus berasal dari pasangan hasil generate yang sama. Jalankan migration `202611140001_admin_push_subscriptions.sql` di Supabase. Setiap admin perlu membuka dashboard melalui HTTPS, klik **Aktifkan notifikasi**, dan mengizinkan notifikasi di perangkat tersebut.
+4. Di Supabase SQL Editor jalankan migration sesuai urutan: `202610180001_initial_schema.sql` jika belum pernah, lalu `202610180002_auth_and_payment_proofs.sql`, `202610180003_open_guest_checkout.sql`, `202610190001_operating_modes_and_sales.sql`, `202610190002_admin_sales_last_30_days.sql`, `202610290001_admin_created_orders.sql`, `202611100001_admin_crm_orders.sql`, `202611110001_salt_bread_catalog.sql`, `202611110002_weekly_bake_tasks.sql`, `202611140001_admin_push_subscriptions.sql`, dan `202611150001_admin_order_fees_and_dates.sql`.
+5. Buat/konfirmasi akun `rizkyark99@gmail.com` di Supabase Auth. Migration auth memberi akun ini role admin.
+6. Jalankan `npm install`, lalu `npm run dev` dan buka `http://localhost:3000`.
 
 ### Mode development dan production
 
 - Dashboard admin memiliki pilihan mode website. Order baru menyimpan mode yang aktif saat transaksi dibuat.
 - Order yang sudah ada sebelum migration mendapat mode `dev`. Mengganti mode hanya memengaruhi order baru; order lama tetap di kategorinya.
 - Pastikan mode `dev` saat menguji. Pilih `production` saat siap menerima transaksi produksi. Data ringkasan dan daftar order pada dashboard mengikuti mode yang sedang dipilih.
-- PIN admin berada di `ADMIN_PIN` pada environment server. Setelah lima percobaan salah, percobaan berikutnya dibatasi selama 10 menit. Akses dashboard terbuka selama dua jam setelah PIN benar.
+- PIN admin berada di `ADMIN_PIN` pada environment server. Setelah lima percobaan salah, percobaan berikutnya dibatasi selama 10 menit. Sesi login dan akses PIN disimpan hingga satu tahun; masa sesi maksimum/inaktivitas yang diatur di Supabase Auth tetap berlaku.
 
 ## Data usaha
 
@@ -61,5 +64,5 @@ Pre-order bakery storefront menggunakan Next.js App Router, TypeScript, Tailwind
 - Jangan pernah expose service role/secret key ke browser. Endpoint order memvalidasi data dan mengambil harga dari database.
 - Rate limit order, lookup, dan PIN saat ini berbasis memori proses; gunakan layanan terdistribusi sebelum trafik produksi multi-instance di Vercel.
 - RLS membatasi data order/bukti untuk admin. Bukti ada di bucket privat; pelanggan memakai token acak pada halaman detail.
-- Untuk Vercel, masukkan variabel public dan secret di Project Settings → Environment Variables, jalankan migration pada Supabase target, dan atur URL redirect Auth.
+- Untuk Vercel, masukkan variabel public dan secret di Project Settings → Environment Variables, jalankan migration pada Supabase target, dan atur URL redirect Auth. `NEXT_PUBLIC_VAPID_PUBLIC_KEY` perlu tersedia saat build; simpan `VAPID_PRIVATE_KEY` sebagai secret server saja. Push notification memerlukan HTTPS dan izin perangkat.
 - Foto logo ada di `public/images/logo/`; foto produk ada di `public/images/products/`.

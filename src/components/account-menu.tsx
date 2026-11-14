@@ -18,7 +18,7 @@ export function AccountMenu({ email, isAdmin = false }: AccountMenuProps) {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (url && key) {
-      const supabase = createBrowserClient(url, key);
+      const supabase = createBrowserClient(url, key, { cookieOptions: { maxAge: 365 * 24 * 60 * 60, sameSite: "lax", secure: window.location.protocol === "https:" }, auth: { persistSession: true, autoRefreshToken: true } });
       const { error: signOutError } = await supabase.auth.signOut();
       if (signOutError) {
         setError("Belum berhasil keluar. Coba lagi.");

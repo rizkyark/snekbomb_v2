@@ -39,6 +39,10 @@ export function getAdminProductionSaturday(now = new Date()) {
   return addDays(today, daysUntilSaturday);
 }
 
+export function getMinimumAdminOrderDate(now = new Date()) {
+  return addDays(jakartaDate(now), 7);
+}
+
 export function isAllowedPreorderDate(date: string, now = new Date()) {
   return getPreorderSchedule(now).deliveryOptions.some((option) => option.date === date);
 }

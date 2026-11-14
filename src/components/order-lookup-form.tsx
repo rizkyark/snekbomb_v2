@@ -10,6 +10,8 @@ type OrderSummary = {
   fulfillment_status: string;
   preorder_date: string;
   subtotal_idr: number;
+  shipping_fee_idr?: number;
+  additional_fee_idr?: number;
   uploadToken: string;
 };
 
@@ -65,12 +67,14 @@ export function OrderLookupForm() {
       <button disabled={busy} className="w-full rounded-full bg-jam px-5 py-3 font-bold text-white disabled:opacity-60">{busy ? "Mencari pesanan…" : "Cek pesanan"}</button>
     </form>
     {orders.length > 0 && <section aria-live="polite" className="mt-6 space-y-3">
-      {orders.map((order) => <article key={order.order_number} className="rounded-2xl bg-vanilla p-5">
-        <p className="text-xs font-bold uppercase tracking-widest text-jam">{order.order_number}</p>
+      {orders.map((order) => <article key={order.order_number} className="min-w-0 rounded-2xl bg-vanilla p-5">
+        <p className="break-all text-xs font-bold uppercase tracking-widest text-jam">{order.order_number}</p>
         <p className="mt-2 font-bold">Pembayaran: {paymentLabel[order.payment_status] ?? order.payment_status}</p>
         <p className="mt-1 text-sm">Status pesanan: {fulfillmentLabel[order.fulfillment_status] ?? order.fulfillment_status}</p>
         <p className="mt-1 text-sm">Tanggal pengiriman: {order.preorder_date}</p>
-        <p className="mt-1 text-sm">Total: {formatRupiah(order.subtotal_idr)}</p>
+        {Number(order.shipping_fee_idr ?? 0) > 0 && <p className="mt-1 text-sm">Ongkir: {formatRupiah(Number(order.shipping_fee_idr))}</p>}
+        {Number(order.additional_fee_idr ?? 0) > 0 && <p className="mt-1 text-sm">Biaya tambahan: {formatRupiah(Number(order.additional_fee_idr))}</p>}
+        <p className="mt-1 text-sm font-bold">Total: {formatRupiah(order.subtotal_idr)}</p>
         {["unpaid", "rejected"].includes(order.payment_status) && <Link href={`/upload-bukti/${encodeURIComponent(order.order_number)}?token=${encodeURIComponent(order.uploadToken)}`} className="mt-4 inline-flex rounded-full bg-jam px-4 py-2.5 text-sm font-bold text-white">{order.payment_status === "rejected" ? "Unggah ulang bukti transfer" : "Upload bukti transfer"}</Link>}
       </article>)}
       <p className="px-1 text-xs leading-5 text-cocoa/55">Tautan upload yang dibuat dari pencarian ini berlaku selama 15 menit.</p>

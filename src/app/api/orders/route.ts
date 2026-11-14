@@ -4,6 +4,7 @@ import { z } from "zod";
 import { createSupabaseAdmin } from "@/lib/supabase-server";
 import { rateLimit } from "@/lib/rate-limit";
 import { notifyAdminOfOrder } from "@/lib/order-email";
+import { notifyAdminsOfOrder } from "@/lib/order-push";
 import { normalizePhone } from "@/lib/phone";
 import { isAllowedPreorderDate, getPreorderSchedule } from "@/lib/preorder-schedule";
 const schema = z.object({ customer_name: z.string().trim().min(2).max(100), whatsapp: z.string().regex(/^\+?[0-9\s()-]{8,20}$/), fulfillment: z.enum(["pickup", "delivery"]).nullable().optional(), delivery_address: z.string().max(500).optional(), order_notes: z.string().max(1000).optional(), preorder_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), items: z.array(z.object({ variant_id: z.string().uuid(), quantity: z.number().int().min(1).max(50) })).min(1).max(20) });
@@ -24,7 +25,11 @@ export async function POST(req: NextRequest) {
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
     const { data: order } = await db.from("orders").select("id,customer_name,whatsapp,preorder_date,subtotal_idr,payment_deadline,order_notes").eq("order_number", orderNumber).single();
     const { data: orderItems } = order ? await db.from("order_items").select("product_name,variant_name,quantity,line_total_idr").eq("order_id", order.id) : { data: null };
-    if (order) await notifyAdminOfOrder({ orderNumber, customerName: order.customer_name, phone: order.whatsapp, preorderDate: order.preorder_date, total: order.subtotal_idr, paymentDeadline: order.payment_deadline, notes: order.order_notes }, (orderItems ?? []).map((item) => ({ productName: item.product_name, variantName: item.variant_name, quantity: item.quantity, lineTotal: item.line_total_idr })));
+    if (order) {
+      const notification = { orderNumber, customerName: order.customer_name, phone: order.whatsapp, preorderDate: order.preorder_date, total: order.subtotal_idr, paymentDeadline: order.payment_deadline, notes: order.order_notes };
+      const items = (orderItems ?? []).map((item) => ({ productName: item.product_name, variantName: item.variant_name, quantity: item.quantity, lineTotal: item.line_total_idr }));
+      await Promise.all([notifyAdminOfOrder(notification, items), notifyAdminsOfOrder({ orderNumber, customerName: order.customer_name, total: order.subtotal_idr })]);
+    }
     return NextResponse.json({ orderNumber, token }, { status: 201 });
   } catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : "Pesanan belum dapat diproses." }, { status: 503 }); }
 }

@@ -10,6 +10,8 @@ export type ShareOrder = {
   preorder_date: string;
   order_notes?: string | null;
   subtotal_idr: number | string;
+  shipping_fee_idr?: number | string;
+  additional_fee_idr?: number | string;
   payment_deadline: string;
 };
 export type ShareOrderItem = { product_name: string; variant_name: string; quantity: number; line_total_idr: number | string };
@@ -36,12 +38,16 @@ export function createOrderWhatsAppUrl(order: ShareOrder, items: ShareOrderItem[
   const deliveryDate = new Date(`${order.preorder_date}T00:00:00+07:00`).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" });
   const deadline = new Date(order.payment_deadline).toLocaleString("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" });
   const itemLines = items.map((item) => `- *${item.product_name}*\n  ${item.variant_name} x ${item.quantity}: ${rupiah(Number(item.line_total_idr))}`);
+  const itemSubtotal = items.reduce((sum, item) => sum + Number(item.line_total_idr), 0);
   const text = [
     `Hai Kak ${order.customer_name}, terima kasih sudah memesan di Snek Bomb.`,
     "",
     "Berikut rincian pesanannya:",
     ...itemLines,
     "",
+    `Subtotal produk: ${rupiah(itemSubtotal)}`,
+    ...(Number(order.shipping_fee_idr ?? 0) > 0 ? [`Ongkir: ${rupiah(Number(order.shipping_fee_idr))}`] : []),
+    ...(Number(order.additional_fee_idr ?? 0) > 0 ? [`Biaya tambahan: ${rupiah(Number(order.additional_fee_idr))}`] : []),
     "--------------------------------",
     `*TOTAL PEMBAYARAN: ${rupiah(Number(order.subtotal_idr))}*`,
     "--------------------------------",

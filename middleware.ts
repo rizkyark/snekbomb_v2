@@ -1,12 +1,16 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const AUTH_COOKIE_MAX_AGE = 365 * 24 * 60 * 60;
+
 export async function middleware(request: NextRequest) {
   const response = NextResponse.next({ request });
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) return response;
-  const supabase = createServerClient(url, key, { cookies: {
+  const supabase = createServerClient(url, key, {
+    cookieOptions: { maxAge: AUTH_COOKIE_MAX_AGE, sameSite: "lax", secure: process.env.NODE_ENV === "production" },
+    cookies: {
     getAll: () => request.cookies.getAll(),
     setAll: (values: { name: string; value: string; options: CookieOptions }[]) => values.forEach(({ name, value, options }) => {
       request.cookies.set(name, value);

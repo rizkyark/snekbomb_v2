@@ -6,6 +6,7 @@ import { ADMIN_GATE_COOKIE, createAdminGateValue } from "@/lib/admin-pin";
 import { rateLimit } from "@/lib/rate-limit";
 
 const pinSchema = z.object({ pin: z.string().min(1).max(64) });
+const ADMIN_GATE_TTL_SECONDS = 365 * 24 * 60 * 60;
 export async function POST(request: NextRequest) {
   const supabase = await createSupabaseServer();
   const { data: { user } } = await supabase.auth.getUser();
@@ -20,9 +21,9 @@ export async function POST(request: NextRequest) {
   const submittedPin = Buffer.from(parsed.data.pin);
   const expectedPin = Buffer.from(expected);
   if (submittedPin.length !== expectedPin.length || !timingSafeEqual(submittedPin, expectedPin)) return NextResponse.json({ error: "PIN yang dimasukkan salah." }, { status: 401 });
-  const expiresAt = Math.floor(Date.now() / 1000) + 2 * 60 * 60;
+  const expiresAt = Math.floor(Date.now() / 1000) + ADMIN_GATE_TTL_SECONDS;
   const response = NextResponse.json({ ok: true });
   // The same PIN gate protects both /admin pages and /api/admin endpoints.
-  response.cookies.set(ADMIN_GATE_COOKIE, createAdminGateValue(user.id, expiresAt), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 2 * 60 * 60 });
+  response.cookies.set(ADMIN_GATE_COOKIE, createAdminGateValue(user.id, expiresAt), { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: ADMIN_GATE_TTL_SECONDS });
   return response;
 }
