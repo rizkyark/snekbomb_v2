@@ -41,9 +41,14 @@ export async function updateFulfillment(form: FormData) {
   const id = String(form.get("order_id"));
   const status = String(form.get("fulfillment_status"));
   if (!["received", "in_production", "ready", "completed", "cancelled"].includes(status)) throw new Error("Status tidak valid.");
-  const { error } = await db.from("orders").update({ fulfillment_status: status }).eq("id", id);
+  const update = status === "completed"
+    ? { fulfillment_status: status, payment_status: "paid" as const }
+    : { fulfillment_status: status };
+  const { error } = await db.from("orders").update(update).eq("id", id);
   if (error) throw new Error(error.message);
-  finish("Status pesanan berhasil diperbarui.", "/admin/pesanan");
+  finish(status === "completed"
+    ? "Pesanan ditandai selesai dan pembayarannya lunas."
+    : "Status pesanan berhasil diperbarui.", "/admin/pesanan");
 }
 
 export async function setRole(form: FormData) {
