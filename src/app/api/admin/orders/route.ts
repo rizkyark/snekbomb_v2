@@ -5,7 +5,7 @@ import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase-server
 import { ADMIN_GATE_COOKIE, isValidAdminGate } from "@/lib/admin-pin";
 import { rateLimit } from "@/lib/rate-limit";
 import { normalizePhone } from "@/lib/phone";
-import { getMinimumAdminOrderDate } from "@/lib/preorder-schedule";
+import { getJakartaToday } from "@/lib/preorder-schedule";
 import { createOrderShareToken, createOrderWhatsAppUrl, orderShareUrl, orderShareTokenHash, type ShareOrder, type ShareOrderItem, type ShareSettings } from "@/lib/admin-order-share";
 
 const schema = z.object({
@@ -29,8 +29,8 @@ export async function POST(req: NextRequest) {
   if (!rateLimit(`admin-create-order:${user.id}`, 20, 60_000)) return NextResponse.json({ error: "Terlalu banyak percobaan. Coba lagi sebentar." }, { status: 429 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Data pesanan belum lengkap atau tidak valid." }, { status: 400 });
-  const minimumDate = getMinimumAdminOrderDate();
-  if (parsed.data.preorder_date < minimumDate) return NextResponse.json({ error: `Tanggal pengiriman pesanan khusus paling cepat ${minimumDate} (minimal 7 hari dari hari ini).` }, { status: 400 });
+  const today = getJakartaToday();
+  if (parsed.data.preorder_date < today) return NextResponse.json({ error: `Tanggal pengiriman tidak boleh sebelum hari ini (${today}).` }, { status: 400 });
 
   try {
     const db = createSupabaseAdmin();

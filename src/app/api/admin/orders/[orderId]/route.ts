@@ -3,7 +3,6 @@ import { z } from "zod";
 import { createSupabaseAdmin, createSupabaseServer } from "@/lib/supabase-server";
 import { ADMIN_GATE_COOKIE, isValidAdminGate } from "@/lib/admin-pin";
 import { normalizePhone } from "@/lib/phone";
-import { getMinimumAdminOrderDate } from "@/lib/preorder-schedule";
 
 const schema = z.object({
   customer_name: z.string().trim().min(2).max(100),
@@ -24,8 +23,6 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
   if (!isValidAdminGate(req.cookies.get(ADMIN_GATE_COOKIE)?.value, user.id)) return NextResponse.json({ error: "Masukkan PIN admin terlebih dahulu." }, { status: 403 });
   const parsed = schema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Data pesanan belum lengkap atau tidak valid." }, { status: 400 });
-  const minimumDate = getMinimumAdminOrderDate();
-  if (parsed.data.preorder_date < minimumDate) return NextResponse.json({ error: `Tanggal pengiriman pesanan khusus paling cepat ${minimumDate} (minimal 7 hari dari hari ini).` }, { status: 400 });
   try {
     const { orderId } = await params;
     const db = createSupabaseAdmin();

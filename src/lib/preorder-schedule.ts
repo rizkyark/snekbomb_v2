@@ -39,8 +39,8 @@ export function getAdminProductionSaturday(now = new Date()) {
   return addDays(today, daysUntilSaturday);
 }
 
-export function getMinimumAdminOrderDate(now = new Date()) {
-  return addDays(jakartaDate(now), 7);
+export function getJakartaToday(now = new Date()) {
+  return jakartaDate(now);
 }
 
 export function isAllowedPreorderDate(date: string, now = new Date()) {

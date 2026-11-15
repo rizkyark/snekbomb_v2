@@ -1,7 +1,6 @@
 import { requireAdminPage } from "@/lib/require-admin-page";
 import { AdminShell } from "@/components/admin-shell";
 import { AdminCrmOrders } from "@/components/admin-crm-orders";
-import { getMinimumAdminOrderDate } from "@/lib/preorder-schedule";
 
 export const dynamic = "force-dynamic";
 
@@ -22,5 +21,5 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
     (data ?? []).forEach((item: any) => { if (item.path && item.signedUrl) signedProofs[item.path] = item.signedUrl; });
   }
   const initialFilter = ["unpaid", "proof_submitted", "paid", "rejected", "expired"].includes(status ?? "") ? status! : "all";
-  return <AdminShell active="orders" email={user.email}><div className="mx-auto min-w-0 max-w-6xl"><div className="mt-7 rounded-2xl border border-cocoa/10 bg-white p-5 shadow-soft"><p className="text-xs font-bold uppercase tracking-widest text-jam">Mode {mode === "dev" ? "Development" : "Production"}</p><p className="mt-1 text-sm text-cocoa/60">CRM menampilkan pesanan dalam mode aktif. Pesanan mode lain tetap tersimpan terpisah.</p></div><AdminCrmOrders orders={orders ?? []} products={products} signedProofs={signedProofs} minimumDate={getMinimumAdminOrderDate()} initialFilter={initialFilter} /></div></AdminShell>;
+  return <AdminShell active="orders" email={user.email}><div className="mx-auto min-w-0 max-w-6xl"><div className="mt-7 rounded-2xl border border-cocoa/10 bg-white p-5 shadow-soft"><p className="text-xs font-bold uppercase tracking-widest text-jam">Mode {mode === "dev" ? "Development" : "Production"}</p><p className="mt-1 text-sm text-cocoa/60">CRM menampilkan pesanan dalam mode aktif. Pesanan mode lain tetap tersimpan terpisah.</p></div><AdminCrmOrders orders={orders ?? []} products={products} signedProofs={signedProofs} initialFilter={initialFilter} /></div></AdminShell>;
 }
