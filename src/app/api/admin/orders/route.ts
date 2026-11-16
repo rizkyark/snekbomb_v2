@@ -16,6 +16,7 @@ const schema = z.object({
   order_notes: z.string().max(1000).optional(),
   shipping_fee_idr: z.number().int().min(0).max(1_000_000_000).default(0),
   additional_fee_idr: z.number().int().min(0).max(1_000_000_000).default(0),
+  voucher_code: z.string().trim().max(32).nullable().optional(),
   items: z.array(z.object({ variant_id: z.string().uuid(), quantity: z.number().int().min(1).max(50) })).min(1).max(20),
 });
 
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
     const { data: existing } = await db.from("orders").select("order_number").eq("admin_request_id", parsed.data.request_id).maybeSingle();
     const token = createOrderShareToken({ id: "", admin_request_id: parsed.data.request_id });
     const orderNumber = existing?.order_number ?? `SB-${new Date().toISOString().slice(0, 10).replaceAll("-", "")}-${randomBytes(3).toString("hex").toUpperCase()}`;
-    const { data: order, error } = await db.rpc("create_admin_order", {
+    const { data: order, error } = await db.rpc("create_admin_order_with_voucher", {
       p_request_id: parsed.data.request_id,
       p_order_number: orderNumber,
       p_access_token_hash: orderShareTokenHash(token),
@@ -48,6 +49,7 @@ export async function POST(req: NextRequest) {
       p_items: parsed.data.items,
       p_shipping_fee_idr: parsed.data.shipping_fee_idr,
       p_additional_fee_idr: parsed.data.additional_fee_idr,
+      p_voucher_code: parsed.data.voucher_code ?? null,
     }).single();
     if (error || !order) return NextResponse.json({ error: error?.message ?? "Pesanan belum dapat dibuat." }, { status: 400 });
     const createdOrder = order as unknown as ShareOrder;
@@ -60,7 +62,7 @@ export async function POST(req: NextRequest) {
     const bankDetails = (settings ?? {}) as unknown as ShareSettings;
     const orderUrl = orderShareUrl(createdOrder, token, req.nextUrl.origin);
     const whatsappUrl = createOrderWhatsAppUrl(createdOrder, orderItems, bankDetails, orderUrl);
-    return NextResponse.json({ orderNumber: createdOrder.order_number, orderUrl, whatsappUrl, total: Number(createdOrder.subtotal_idr) }, { status: 201 });
+    return NextResponse.json({ orderNumber: createdOrder.order_number, orderUrl, whatsappUrl, total: Number(createdOrder.subtotal_idr), discount: Number((createdOrder as any).discount_idr ?? 0), voucherCode: (createdOrder as any).voucher_code ?? null }, { status: 201 });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Pesanan belum dapat diproses." }, { status: 503 });
   }

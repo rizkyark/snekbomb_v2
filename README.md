@@ -11,10 +11,11 @@ Pre-order bakery storefront menggunakan Next.js App Router, TypeScript, Tailwind
 - `/cek-pesanan` menerima nomor order atau nomor WhatsApp. Pencarian dengan WhatsApp menampilkan maksimal 10 order terbaru; dari status belum lunas pelanggan dapat membuka tautan upload bukti yang berlaku 15 menit.
 - `/register` dan `/login` mengelola akun Supabase Auth. Pendaftaran umum hanya membuat role customer. Admin awal `rizkyark99@gmail.com` dan admin berikutnya dikelola dari dashboard.
 - Setelah login, pengguna kembali ke beranda. Admin membuka `/admin` dengan menekan foto cookie di bagian “Baked with love” 10 kali, lalu memasukkan PIN server.
-- `/admin` menampilkan ringkasan pembayaran dan omzet bersih setelah modal produk. CRM, buat pesanan, daftar produksi mingguan, dan pengaturan berada pada halaman terpisah. Order dan ringkasan dipisahkan ke mode Development atau Production.
+- `/admin` menampilkan ringkasan pembayaran dan omzet bersih setelah modal produk. Order yang admin tandai selesai juga dianggap lunas dan masuk hitungan omzet. CRM, buat pesanan, daftar produksi mingguan, dan pengaturan berada pada halaman terpisah. Order dan ringkasan dipisahkan ke mode Development atau Production.
 - `/admin/produksi` menyimpan daftar menu dan jumlah untuk setiap batch Sabtu, menyediakan checklist selesai, dan menyusun pesan WhatsApp berisi item yang belum selesai.
 - Admin dapat membuat order untuk customer dari dashboard. Harga diambil ulang oleh database, dan tautan privat di pesan WhatsApp memungkinkan customer mengunggah bukti tanpa akun. Tautan itu bertindak sebagai akses order, jadi bagikan hanya kepada customer terkait.
-- Dashboard admin memiliki pengelolaan order bergaya CRM: pencarian nama/nomor/order, filter status pembayaran, tindak lanjut WhatsApp, pemeriksaan bukti, dan edit pesanan khusus sebelum bukti dikirim.
+- Dashboard admin memiliki pengelolaan order bergaya CRM: pencarian nama/nomor/order, filter pembayaran dan progres, riwayat perubahan ringkas, tindak lanjut WhatsApp, pemeriksaan bukti, dan edit pesanan khusus sebelum bukti dikirim. `/admin/pelanggan` merangkum frekuensi order dan pembayaran tercatat per nomor WhatsApp.
+- `/admin/voucher` membuat kode diskon 15%, 20%, atau gratis satu item termurah. Admin dapat membuat kode dengan atau tanpa tanggal kedaluwarsa; tiap kode hanya bisa dipakai sekali, termasuk pada pesanan khusus admin. Kode langsung digunakan ketika transaksi berhasil dibuat.
 - Email order baru dikirim ke semua alamat `ADMIN_NOTIFICATION_EMAIL` jika Resend dikonfigurasi.
 - Website dapat dipasang sebagai PWA. Admin dapat mengaktifkan push notification per perangkat dari dashboard setelah migration push dijalankan.
 
@@ -23,7 +24,7 @@ Pre-order bakery storefront menggunakan Next.js App Router, TypeScript, Tailwind
 1. Isi `.env.local` dengan URL/publishable key Supabase dan `SUPABASE_SERVICE_ROLE_KEY` (atau `SUPABASE_SECRET_KEY`). Tambahkan `ADMIN_PIN` untuk gerbang dashboard. `ADMIN_GATE_SECRET` opsional; jika tidak diisi, kunci server Supabase dipakai untuk menandatangani cookie akses admin. Semua secret hanya untuk server, tanpa prefix `NEXT_PUBLIC_`.
 2. Untuk email Resend, isi `RESEND_API_KEY`, `EMAIL_FROM`, dan `ADMIN_NOTIFICATION_EMAIL`. Masukkan empat alamat admin dipisahkan koma atau titik koma. `onboarding@resend.dev` cocok untuk uji kirim; pengirim produksi harus memakai domain yang sudah diverifikasi di Resend.
 3. Untuk push notification, jalankan `npx web-push generate-vapid-keys`, isi `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, dan `VAPID_SUBJECT` (pakai `mailto:alamat-email-asli`, bukan alamat contoh). Public/private key harus berasal dari pasangan hasil generate yang sama. Jalankan migration `202611140001_admin_push_subscriptions.sql` di Supabase. Setiap admin perlu membuka dashboard melalui HTTPS, klik **Aktifkan notifikasi**, dan mengizinkan notifikasi di perangkat tersebut.
-4. Di Supabase SQL Editor jalankan migration sesuai urutan: `202610180001_initial_schema.sql` jika belum pernah, lalu `202610180002_auth_and_payment_proofs.sql`, `202610180003_open_guest_checkout.sql`, `202610190001_operating_modes_and_sales.sql`, `202610190002_admin_sales_last_30_days.sql`, `202610290001_admin_created_orders.sql`, `202611100001_admin_crm_orders.sql`, `202611110001_salt_bread_catalog.sql`, `202611110002_weekly_bake_tasks.sql`, `202611140001_admin_push_subscriptions.sql`, `202611150001_admin_order_fees_and_dates.sql`, `202611150002_product_cost_and_net_sales.sql`, dan `202611150003_admin_custom_order_any_date.sql`.
+4. Di Supabase SQL Editor jalankan migration sesuai urutan: `202610180001_initial_schema.sql` jika belum pernah, lalu `202610180002_auth_and_payment_proofs.sql`, `202610180003_open_guest_checkout.sql`, `202610190001_operating_modes_and_sales.sql`, `202610190002_admin_sales_last_30_days.sql`, `202610290001_admin_created_orders.sql`, `202611100001_admin_crm_orders.sql`, `202611110001_salt_bread_catalog.sql`, `202611110002_weekly_bake_tasks.sql`, `202611140001_admin_push_subscriptions.sql`, `202611150001_admin_order_fees_and_dates.sql`, `202611150002_product_cost_and_net_sales.sql`, `202611150003_admin_custom_order_any_date.sql`, `202611160001_admin_crm_history_and_payment_accuracy.sql`, `202611160002_completed_orders_count_as_paid.sql`, dan `202611160003_single_use_vouchers.sql`.
 5. Buat/konfirmasi akun `rizkyark99@gmail.com` di Supabase Auth. Migration auth memberi akun ini role admin.
 6. Jalankan `npm install`, lalu `npm run dev` dan buka `http://localhost:3000`.
 
@@ -57,6 +58,8 @@ Pre-order bakery storefront menggunakan Next.js App Router, TypeScript, Tailwind
 | `/akses-admin` | Gerbang PIN untuk akun admin |
 | `/admin` | Ringkasan penjualan |
 | `/admin/pesanan` | CRM dan tindak lanjut pesanan |
+| `/admin/pelanggan` | Ringkasan histori customer per nomor WhatsApp |
+| `/admin/voucher` | Generate dan pantau voucher sekali pakai |
 | `/admin/pesanan/buat` | Membuat pesanan khusus customer |
 | `/admin/produksi` | Daftar menu batch mingguan dan share WhatsApp ke baker |
 | `/admin/pengaturan` | Mode toko, pembayaran, role, dan jadwal produksi |

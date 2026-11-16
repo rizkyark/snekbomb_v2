@@ -5,6 +5,8 @@ import { signOut } from "@/app/admin/actions";
 const links = [
   ["overview", "/admin", "Ringkasan"],
   ["orders", "/admin/pesanan", "Pesanan / CRM"],
+  ["customers", "/admin/pelanggan", "Pelanggan"],
+  ["vouchers", "/admin/voucher", "Voucher"],
   ["create", "/admin/pesanan/buat", "Buat pesanan"],
   ["production", "/admin/produksi", "Daftar produksi"],
   ["settings", "/admin/pengaturan", "Pengaturan"],

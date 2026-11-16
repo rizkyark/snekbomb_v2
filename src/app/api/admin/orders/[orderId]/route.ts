@@ -26,7 +26,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ or
   try {
     const { orderId } = await params;
     const db = createSupabaseAdmin();
-    const { data, error } = await db.rpc("update_admin_order", {
+    const { data, error } = await db.rpc("update_admin_order_with_voucher", {
       p_order_id: orderId,
       p_customer_name: parsed.data.customer_name,
       p_whatsapp: normalizePhone(parsed.data.whatsapp),

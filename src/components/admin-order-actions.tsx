@@ -6,7 +6,7 @@ import { formatRupiah } from "@/lib/format";
 
 type Variant = { id: string; name: string; price_idr: number };
 type Product = { id: string; name: string; variants: Variant[] };
-type Order = { id: string; customer_name: string; whatsapp: string; preorder_date: string; order_notes: string; shipping_fee_idr?: number; additional_fee_idr?: number; order_items: { variant_id: string; quantity: number }[] };
+type Order = { id: string; customer_name: string; whatsapp: string; preorder_date: string; order_notes: string; shipping_fee_idr?: number; additional_fee_idr?: number; voucher_code?: string | null; voucher_discount_type?: string | null; order_items: { variant_id: string; quantity: number }[] };
 
 export function AdminOrderShareButton({ orderId }: { orderId: string }) {
   const [busy, setBusy] = useState(false);
@@ -42,7 +42,11 @@ export function AdminOrderEditButton({ order, products }: { order: Order; produc
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const itemTotal = lines.reduce((sum, line) => sum + (variants.find((variant) => variant.id === line.variant_id)?.price_idr ?? 0) * line.quantity, 0);
-  const total = itemTotal + (Number(shippingFee) || 0) + (Number(additionalFee) || 0);
+  const units = lines.reduce((sum, line) => sum + line.quantity, 0);
+  const voucherDiscount = order.voucher_discount_type === "percent_15" ? Math.round(itemTotal * 0.15)
+    : order.voucher_discount_type === "percent_20" ? Math.round(itemTotal * 0.2)
+      : order.voucher_discount_type === "cheapest_free" && units >= 2 ? Math.min(...lines.map((line) => variants.find((variant) => variant.id === line.variant_id)?.price_idr ?? Number.MAX_SAFE_INTEGER)) : 0;
+  const total = itemTotal - voucherDiscount + (Number(shippingFee) || 0) + (Number(additionalFee) || 0);
   useEffect(() => {
     setName(order.customer_name);
     setPhone(order.whatsapp);

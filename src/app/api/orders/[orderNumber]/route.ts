@@ -8,7 +8,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ orde
   try {
     const db = createSupabaseAdmin(); const { orderNumber } = await params;
     const hash = createHash("sha256").update(token).digest("hex");
-    const { data: order } = await db.from("orders").select("id,order_number,customer_name,whatsapp,fulfillment,delivery_address,order_notes,preorder_date,subtotal_idr,shipping_fee_idr,additional_fee_idr,payment_status,fulfillment_status,payment_deadline,created_at,access_token_hash,share_access_token_hash").eq("order_number", orderNumber).maybeSingle();
+    const { data: order } = await db.from("orders").select("id,order_number,customer_name,whatsapp,fulfillment,delivery_address,order_notes,preorder_date,subtotal_idr,discount_idr,voucher_code,shipping_fee_idr,additional_fee_idr,payment_status,fulfillment_status,payment_deadline,created_at,access_token_hash,share_access_token_hash").eq("order_number", orderNumber).maybeSingle();
     if (!order || (order.access_token_hash !== hash && order.share_access_token_hash !== hash)) return NextResponse.json({ error: "Pesanan tidak ditemukan." }, { status: 404 });
     delete (order as any).access_token_hash;
     delete (order as any).share_access_token_hash;

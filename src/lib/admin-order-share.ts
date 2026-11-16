@@ -10,6 +10,8 @@ export type ShareOrder = {
   preorder_date: string;
   order_notes?: string | null;
   subtotal_idr: number | string;
+  discount_idr?: number | string;
+  voucher_code?: string | null;
   shipping_fee_idr?: number | string;
   additional_fee_idr?: number | string;
   payment_deadline: string;
@@ -46,6 +48,7 @@ export function createOrderWhatsAppUrl(order: ShareOrder, items: ShareOrderItem[
     ...itemLines,
     "",
     `Subtotal produk: ${rupiah(itemSubtotal)}`,
+    ...(Number(order.discount_idr ?? 0) > 0 ? [`Voucher${order.voucher_code ? ` ${order.voucher_code}` : ""}: -${rupiah(Number(order.discount_idr))}`] : []),
     ...(Number(order.shipping_fee_idr ?? 0) > 0 ? [`Ongkir: ${rupiah(Number(order.shipping_fee_idr))}`] : []),
     ...(Number(order.additional_fee_idr ?? 0) > 0 ? [`Biaya tambahan: ${rupiah(Number(order.additional_fee_idr))}`] : []),
     "--------------------------------",

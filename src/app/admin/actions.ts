@@ -30,7 +30,7 @@ export async function reviewPayment(form: FormData) {
   const decision = String(form.get("decision"));
   const note = String(form.get("note") ?? "").slice(0, 500);
   if (!["paid", "rejected"].includes(decision)) throw new Error("Status pembayaran tidak valid.");
-  const { error } = await db.from("orders").update({ payment_status: decision }).eq("id", id);
+  const { error } = await db.from("orders").update({ payment_status: decision, payment_recorded: decision === "paid" }).eq("id", id);
   if (error) throw new Error(error.message);
   await db.from("payment_proofs").update({ reviewed_at: new Date().toISOString(), reviewer_id: user.id, review_note: note }).eq("order_id", id).is("reviewed_at", null);
   finish(decision === "paid" ? "Pembayaran berhasil diverifikasi." : "Bukti pembayaran berhasil ditolak.", "/admin/pesanan");
@@ -42,7 +42,7 @@ export async function updateFulfillment(form: FormData) {
   const status = String(form.get("fulfillment_status"));
   if (!["received", "in_production", "ready", "completed", "cancelled"].includes(status)) throw new Error("Status tidak valid.");
   const update = status === "completed"
-    ? { fulfillment_status: status, payment_status: "paid" as const }
+    ? { fulfillment_status: status, payment_status: "paid" as const, payment_recorded: true }
     : { fulfillment_status: status };
   const { error } = await db.from("orders").update(update).eq("id", id);
   if (error) throw new Error(error.message);
