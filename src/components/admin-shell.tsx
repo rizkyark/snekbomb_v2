@@ -6,6 +6,8 @@ const links = [
   ["overview", "/admin", "Ringkasan"],
   ["orders", "/admin/pesanan", "Pesanan / CRM"],
   ["customers", "/admin/pelanggan", "Pelanggan"],
+  ["products", "/admin/produk", "Produk"],
+  ["seo", "/admin/seo", "SEO situs"],
   ["vouchers", "/admin/voucher", "Voucher"],
   ["create", "/admin/pesanan/buat", "Buat pesanan"],
   ["production", "/admin/produksi", "Daftar produksi"],
